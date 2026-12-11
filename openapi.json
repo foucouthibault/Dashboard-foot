@@ -19,7 +19,7 @@
   "paths" : {
     "/api/competitions/{id}" : {
       "get" : {
-        "description" : "Nom, code et logo de la compétition. Cache : 60 s.",
+        "description" : "Nom, code et logo de la compétition. Cache : 24 h.",
         "operationId" : "proxyCompetition",
         "parameters" : [ {
           "description" : "Code (FL1, PL…) ou identifiant numérique de la compétition",
@@ -28,8 +28,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[a-zA-Z0-9_-]+$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^[a-zA-Z0-9_-]+$"
           }
         } ],
         "responses" : {
@@ -41,7 +41,16 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Age" : {
+                "description" : "Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -119,7 +128,7 @@
     },
     "/api/competitions/{id}/matches" : {
       "get" : {
-        "description" : "Matchs de la saison en cours. Cache : 60 s.",
+        "description" : "Matchs de la saison en cours. Cache : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h).",
         "operationId" : "proxyMatches",
         "parameters" : [ {
           "description" : "Code (FL1, PL…) ou identifiant numérique de la compétition",
@@ -128,8 +137,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[a-zA-Z0-9_-]+$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^[a-zA-Z0-9_-]+$"
           }
         } ],
         "responses" : {
@@ -141,7 +150,16 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Age" : {
+                "description" : "Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -219,7 +237,7 @@
     },
     "/api/competitions/{id}/scorers" : {
       "get" : {
-        "description" : "Meilleurs buteurs. Les 50 premiers sont mis en cache puis découpés selon limit : changer de limit ne consomme pas de quota. Cache : 5 min pour la saison en cours, 24 h pour une saison terminée.",
+        "description" : "Meilleurs buteurs. Les 50 premiers sont mis en cache puis découpés selon limit : changer de limit ne consomme pas de quota. Cache, saison en cours : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h) ; 5 min si les matchs de la compétition n'ont pas encore été demandés. Saison terminée : 30 jours.",
         "operationId" : "proxyScorers",
         "parameters" : [ {
           "description" : "Code (FL1, PL…) ou identifiant numérique de la compétition",
@@ -228,8 +246,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[a-zA-Z0-9_-]+$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^[a-zA-Z0-9_-]+$"
           }
         }, {
           "description" : "Nombre de buteurs renvoyés (50 au plus ; tous si absent)",
@@ -248,8 +266,8 @@
           "name" : "season",
           "required" : false,
           "schema" : {
-            "pattern" : "^\\d{4}$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^\\d{4}$"
           }
         } ],
         "responses" : {
@@ -261,7 +279,16 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Age" : {
+                "description" : "Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -339,7 +366,7 @@
     },
     "/api/competitions/{id}/standings" : {
       "get" : {
-        "description" : "Classements général, domicile et extérieur (par poule le cas échéant). Cache : 5 min pour la saison en cours, 24 h pour une saison terminée.",
+        "description" : "Classements général, domicile et extérieur (par poule le cas échéant). Cache, saison en cours : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h) ; 5 min si les matchs de la compétition n'ont pas encore été demandés. Saison terminée : 30 jours.",
         "operationId" : "proxyStandings",
         "parameters" : [ {
           "description" : "Code (FL1, PL…) ou identifiant numérique de la compétition",
@@ -348,8 +375,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[a-zA-Z0-9_-]+$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^[a-zA-Z0-9_-]+$"
           }
         }, {
           "description" : "Année de début de la saison ; saison en cours si absent",
@@ -358,8 +385,8 @@
           "name" : "season",
           "required" : false,
           "schema" : {
-            "pattern" : "^\\d{4}$",
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "^\\d{4}$"
           }
         } ],
         "responses" : {
@@ -371,7 +398,16 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Age" : {
+                "description" : "Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -451,7 +487,6 @@
   "components" : {
     "schemas" : {
       "CompetitionResponse" : {
-        "required" : [ "code", "emblem", "id", "name" ],
         "type" : "object",
         "properties" : {
           "code" : {
@@ -468,10 +503,10 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "code", "emblem", "id", "name" ]
       },
       "FullTime" : {
-        "required" : [ "away", "home" ],
         "type" : "object",
         "properties" : {
           "away" : {
@@ -484,10 +519,10 @@
             "format" : "int32",
             "nullable" : true
           }
-        }
+        },
+        "required" : [ "away", "home" ]
       },
       "Match" : {
-        "required" : [ "awayTeam", "homeTeam", "id", "matchday", "score", "status", "utcDate" ],
         "type" : "object",
         "properties" : {
           "awayTeam" : {
@@ -513,10 +548,10 @@
           "utcDate" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "awayTeam", "homeTeam", "id", "matchday", "score", "status", "utcDate" ]
       },
       "MatchesResponse" : {
-        "required" : [ "matches" ],
         "type" : "object",
         "properties" : {
           "matches" : {
@@ -525,10 +560,10 @@
               "$ref" : "#/components/schemas/Match"
             }
           }
-        }
+        },
+        "required" : [ "matches" ]
       },
       "Player" : {
-        "required" : [ "id", "name", "nationality" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -541,7 +576,8 @@
           "nationality" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "name", "nationality" ]
       },
       "ProblemDetail" : {
         "type" : "object",
@@ -567,16 +603,15 @@
         }
       },
       "Score" : {
-        "required" : [ "fullTime" ],
         "type" : "object",
         "properties" : {
           "fullTime" : {
             "$ref" : "#/components/schemas/FullTime"
           }
-        }
+        },
+        "required" : [ "fullTime" ]
       },
       "Scorer" : {
-        "required" : [ "assists", "goals", "penalties", "player", "team" ],
         "type" : "object",
         "properties" : {
           "assists" : {
@@ -599,10 +634,10 @@
           "team" : {
             "$ref" : "#/components/schemas/Team"
           }
-        }
+        },
+        "required" : [ "assists", "goals", "penalties", "player", "team" ]
       },
       "ScorersResponse" : {
-        "required" : [ "count", "scorers" ],
         "type" : "object",
         "properties" : {
           "count" : {
@@ -616,10 +651,10 @@
               "$ref" : "#/components/schemas/Scorer"
             }
           }
-        }
+        },
+        "required" : [ "count", "scorers" ]
       },
       "StandingGroup" : {
-        "required" : [ "group", "stage", "table", "type" ],
         "type" : "object",
         "properties" : {
           "group" : {
@@ -639,10 +674,10 @@
             "type" : "string",
             "enum" : [ "TOTAL", "HOME", "AWAY" ]
           }
-        }
+        },
+        "required" : [ "group", "stage", "table", "type" ]
       },
       "StandingRow" : {
-        "required" : [ "draw", "goalDifference", "goalsAgainst", "goalsFor", "lost", "playedGames", "points", "position", "team", "won" ],
         "type" : "object",
         "properties" : {
           "draw" : {
@@ -684,10 +719,10 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "draw", "goalDifference", "goalsAgainst", "goalsFor", "lost", "playedGames", "points", "position", "team", "won" ]
       },
       "StandingsResponse" : {
-        "required" : [ "standings" ],
         "type" : "object",
         "properties" : {
           "standings" : {
@@ -696,10 +731,10 @@
               "$ref" : "#/components/schemas/StandingGroup"
             }
           }
-        }
+        },
+        "required" : [ "standings" ]
       },
       "Team" : {
-        "required" : [ "crest", "id", "name" ],
         "type" : "object",
         "properties" : {
           "crest" : {
@@ -712,7 +747,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "crest", "id", "name" ]
       }
     }
   }

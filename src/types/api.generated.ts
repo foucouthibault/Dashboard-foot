@@ -13,7 +13,7 @@ export interface paths {
     }
     /**
      * Compétition
-     * @description Nom, code et logo de la compétition. Cache : 60 s.
+     * @description Nom, code et logo de la compétition. Cache : 24 h.
      */
     get: operations['proxyCompetition']
     put?: never
@@ -33,7 +33,7 @@ export interface paths {
     }
     /**
      * Matchs
-     * @description Matchs de la saison en cours. Cache : 60 s.
+     * @description Matchs de la saison en cours. Cache : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h).
      */
     get: operations['proxyMatches']
     put?: never
@@ -53,7 +53,7 @@ export interface paths {
     }
     /**
      * Buteurs
-     * @description Meilleurs buteurs. Les 50 premiers sont mis en cache puis découpés selon limit : changer de limit ne consomme pas de quota. Cache : 5 min pour la saison en cours, 24 h pour une saison terminée.
+     * @description Meilleurs buteurs. Les 50 premiers sont mis en cache puis découpés selon limit : changer de limit ne consomme pas de quota. Cache, saison en cours : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h) ; 5 min si les matchs de la compétition n'ont pas encore été demandés. Saison terminée : 30 jours.
      */
     get: operations['proxyScorers']
     put?: never
@@ -73,7 +73,7 @@ export interface paths {
     }
     /**
      * Classement
-     * @description Classements général, domicile et extérieur (par poule le cas échéant). Cache : 5 min pour la saison en cours, 24 h pour une saison terminée.
+     * @description Classements général, domicile et extérieur (par poule le cas échéant). Cache, saison en cours : 60 s pendant un match de la compétition, sinon jusqu'au prochain coup d'envoi (entre 60 s et 1 h) ; 5 min si les matchs de la compétition n'ont pas encore été demandés. Saison terminée : 30 jours.
      */
     get: operations['proxyStandings']
     put?: never
@@ -213,6 +213,8 @@ export interface operations {
       /** @description OK */
       200: {
         headers: {
+          /** @description Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes */
+          Age?: number
           [name: string]: unknown
         }
         content: {
@@ -295,6 +297,8 @@ export interface operations {
       /** @description OK */
       200: {
         headers: {
+          /** @description Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes */
+          Age?: number
           [name: string]: unknown
         }
         content: {
@@ -388,6 +392,8 @@ export interface operations {
       /** @description OK */
       200: {
         headers: {
+          /** @description Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes */
+          Age?: number
           [name: string]: unknown
         }
         content: {
@@ -476,6 +482,8 @@ export interface operations {
       /** @description OK */
       200: {
         headers: {
+          /** @description Présent seulement quand football-data.org est indisponible ou le quota atteint : la réponse vient alors de la copie de secours, et l'en-tête donne son âge en secondes */
+          Age?: number
           [name: string]: unknown
         }
         content: {
