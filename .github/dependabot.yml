@@ -1,11 +1,17 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+# Mises à jour de dépendances (#166) : une fois par mois, regroupées en deux PR (dépendances de
+# développement, dépendances de l'application), pour limiter le nombre de PR et de merges.
+# Les groupes ne s'appliquent qu'aux mises à jour de version : une mise à jour de sécurité arrive
+# toujours tout de suite, dans sa propre PR.
+# Options : https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
 updates:
-  - package-ecosystem: 'npm' # See documentation for possible values
-    directory: '/' # Location of package manifests
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
+    groups:
+      dev-dependencies:
+        dependency-type: 'development'
+      dependencies:
+        dependency-type: 'production'
