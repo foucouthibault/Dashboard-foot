@@ -55,6 +55,12 @@ E2E si un écran ou un parcours change.
 - Déployé sur Netlify (https://dashboard-foot-frontend.netlify.app) depuis `netlify.toml`, qui fixe
   `VITE_API_BASE_URL` sur le backend Render. Une nouvelle origine (domaine, aperçu de PR) doit
   être ajoutée à `APP_CORS_ALLOWED_ORIGINS` côté backend.
+- **Un merge sur `main` n'est pas en production tout de suite** : `netlify.toml` annule (`ignore`)
+  tout build de production qui ne vient pas du build hook. `.github/workflows/deploy-production.yml`
+  appelle le hook le dimanche si `main` a changé (dernier commit déployé : tag `prod-*`), ou à la main
+  (_Actions → Deploy production → Run workflow_, `force` pour redéployer). Son URL n'existe que dans
+  le secret GitHub `NETLIFY_BUILD_HOOK_URL` : ne jamais la committer ni l'afficher dans un log.
+  Dependabot regroupe ses mises à jour en deux PR mensuelles.
 
 ## Invariants à ne pas casser
 
