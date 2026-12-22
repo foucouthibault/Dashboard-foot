@@ -64,6 +64,20 @@ L'application est disponible sur http://localhost:5173.
 
 Aucune variable d'environnement n'est nécessaire côté frontend en développement. Voir [`.env.example`](./.env.example) pour pointer vers un backend hébergé ailleurs.
 
+### Avec Docker
+
+Pour lancer le frontend et le backend en une commande, avec Docker seulement (ni Node ni Java), cloner les deux dépôts côte à côte puis utiliser le `docker-compose.yml` du backend :
+
+```bash
+git clone https://github.com/foucouthibault/Dashboard-foot.git
+git clone https://github.com/foucouthibault/Dashboard-foot-backend.git
+cd Dashboard-foot-backend
+cp .env.example .env   # puis y renseigner FOOTBALL_DATA_API_TOKEN
+docker compose up --build
+```
+
+L'application est disponible sur http://localhost:3000. Le [`Dockerfile`](./Dockerfile) de ce dépôt construit la version de production, servie par nginx ([`nginx.conf`](./nginx.conf)), qui relaie `/api` vers le backend. Les variables et le détail sont dans le [README du backend](https://github.com/foucouthibault/Dashboard-foot-backend#application-complète-avec-docker-compose).
+
 ## Commandes
 
 | Commande            | Description                                                           |
@@ -118,7 +132,7 @@ npx playwright install chromium   # première exécution uniquement
 npm run test:e2e
 ```
 
-La CI GitHub Actions lance le lint, les tests unitaires, la vérification des types, le build et les tests E2E à chaque push et chaque pull request.
+La CI GitHub Actions lance le lint, les tests unitaires, la vérification des types, le build et les tests E2E à chaque push et chaque pull request. Elle construit aussi l'image Docker sans la publier, puis vérifie qu'elle sert l'accueil et une route profonde.
 
 ## Structure du projet
 

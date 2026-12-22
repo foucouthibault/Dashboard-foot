@@ -61,6 +61,10 @@ E2E si un écran ou un parcours change.
   (_Actions → Deploy production → Run workflow_, `force` pour redéployer). Son URL n'existe que dans
   le secret GitHub `NETLIFY_BUILD_HOOK_URL` : ne jamais la committer ni l'afficher dans un log.
   Dependabot regroupe ses mises à jour en deux PR mensuelles.
+- `Dockerfile` + `nginx.conf` : image de production locale, lancée avec le backend par le
+  `docker-compose.yml` de `../Dashboard-foot-backend` (http://localhost:3000). nginx relaie `/api`
+  vers le service `backend`. Un fichier nécessaire au build doit être ajouté aux `COPY` du
+  `Dockerfile` ; une règle de route ou de cache de `netlify.toml` se reporte dans `nginx.conf`.
 
 ## Invariants à ne pas casser
 
@@ -129,7 +133,8 @@ merger d'abord la PR backend, puis relancer `npm run api:sync` et committer le r
 ## CI et qualité
 
 - `.github/workflows/node.js.yml` : job `build` (lint, tests avec couverture, build,
-  analyse SonarQube Cloud) et job `e2e` (Playwright sur Chromium).
+  analyse SonarQube Cloud), job `e2e` (Playwright sur Chromium) et job `docker` (construit
+  l'image sans la publier, puis vérifie qu'elle sert l'accueil et une route profonde).
 - Projet Sonar `foucouthibault_Dashboard-foot`, quality gate bloquant sur la PR.
   Résultats lisibles sans token (projet public) :
   `curl "https://sonarcloud.io/api/issues/search?componentKeys=foucouthibault_Dashboard-foot&resolved=false"`
