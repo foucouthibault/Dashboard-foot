@@ -1,0 +1,77 @@
+# Déploiement de production à la demande (#166).
+#
+# Un push sur main ne déploie plus en production : netlify.toml annule tout build de production
+# qui ne vient pas du build hook. Ce workflow appelle le hook une fois par semaine, seulement si
+# main a changé depuis le dernier déploiement, ou à la main (onglet Actions → Deploy production →
+# Run workflow) pour un correctif urgent.
+#
+# Le dernier commit déployé est marqué par un tag prod-AAAAMMJJ-HHMM. L'URL du hook vient du secret
+# NETLIFY_BUILD_HOOK_URL : quiconque la connaît peut lancer des builds, elle ne doit jamais
+# apparaître dans le dépôt ni dans les logs.
+name: Deploy production
+
+on:
+  schedule:
+    # Dimanche à 19 h 17 UTC.
+    - cron: '17 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Déployer même si main n'a pas changé depuis le dernier déploiement"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # pousser le tag prod-*
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Comparer main au dernier déploiement
+        id: compare
+        env:
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          head=$(git rev-parse HEAD)
+          last_tag=$(git tag --list 'prod-*' --sort=-refname | head -n 1)
+          deployed=""
+          if [ -n "$last_tag" ]; then
+            deployed=$(git rev-list -n 1 "$last_tag")
+          fi
+          echo "main : $head"
+          echo "Dernier déploiement : ${last_tag:-aucun} ${deployed}"
+          if [ "$head" = "$deployed" ] && [ "$FORCE" != "true" ]; then
+            echo "Rien à déployer : main n'a pas changé depuis $last_tag." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Appeler le build hook Netlify
+        if: steps.compare.outputs.deploy == 'true'
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Secret NETLIFY_BUILD_HOOK_URL absent : créer le build hook dans Netlify puis le secret dans GitHub."
+            exit 1
+          fi
+          curl -fsS -X POST -d '{}' "$HOOK" > /dev/null
+
+      - name: Marquer le commit déployé
+        if: steps.compare.outputs.deploy == 'true'
+        run: |
+          tag="prod-$(date -u +%Y%m%d-%H%M)"
+          git tag "$tag" HEAD
+          git push origin "refs/tags/$tag"
+          echo "Déploiement de production lancé pour $(git rev-parse --short HEAD), marqué $tag." | tee -a "$GITHUB_STEP_SUMMARY"

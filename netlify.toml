@@ -16,6 +16,14 @@
   # L'environnement et la version viennent de CONTEXT et COMMIT_REF, fournis par Netlify.
   VITE_SENTRY_DSN = "https://edbd6fbdd2f53edc32d7097c5b525e24@o4512420643930112.ingest.de.sentry.io/4512420792041552"
 
+# Production à la demande (#166) : un push sur main ne déploie plus. Chaque déploiement de
+# production coûte des crédits Netlify, et la plupart des commits (Dependabot, CI, documentation)
+# ne changent rien au site. Seuls les builds lancés par le build hook passent : Netlify leur fournit
+# INCOMING_HOOK_URL. Un code de sortie 0 annule le build. Le hook est appelé par le workflow
+# .github/workflows/deploy-production.yml. Les Deploy Previews des PR ne sont pas concernés.
+[context.production]
+  ignore = 'test -z "$INCOMING_HOOK_URL"'
+
 # Le routeur est en createWebHistory : toute route inconnue du serveur (ex. /championship/2015
 # rechargée directement) sert index.html, et Vue Router affiche la bonne page. Les fichiers qui
 # existent (assets, favicon...) restent servis tels quels.

@@ -93,7 +93,12 @@ Le frontend est en ligne sur **https://dashboard-foot-frontend.netlify.app** et 
   - **Suivi des appels :** les en-têtes `sentry-trace` et `baggage` ne partent que vers l'URL du backend (`tracePropagationTargets`), qui les autorise dans sa configuration CORS. Une erreur du frontend est ainsi reliée à la requête du backend.
   - **Vie privée :** ni adresse IP (`dataCollection.userInfo: false`), ni cookie, ni en-tête, ni session replay. Aucune donnée personnelle n'étant collectée, aucune bannière de consentement n'est nécessaire.
   - **Sourcemaps :** non générées au build (réglage par défaut de Vite) : aucun `.map` n'est publié, et les piles d'appels dans Sentry restent minifiées.
-- **Redéployer :** automatique à chaque commit sur `main`. À la main : _Deploys → Trigger deploy_ dans le tableau de bord Netlify.
+- **Mise en production : une fois par semaine, ou à la demande.** Un merge sur `main` n'est **pas** en production tout de suite : chaque déploiement de production coûte des crédits Netlify, et la plupart des commits (Dependabot, CI, documentation) ne changent rien au site.
+  - `netlify.toml` annule (`ignore`) tout build de production qui ne vient pas du build hook Netlify. Les Deploy Previews des PR se construisent toujours.
+  - Le workflow [`deploy-production.yml`](./.github/workflows/deploy-production.yml) appelle le build hook le dimanche à 19 h 17 UTC, seulement si `main` a changé depuis le dernier déploiement. Il marque alors le commit envoyé en production d'un tag `prod-AAAAMMJJ-HHMM`.
+  - **Déploiement urgent :** onglet _Actions → Deploy production → Run workflow_. Cocher `force` pour redéployer même si `main` n'a pas changé.
+  - Le build hook (_Project configuration → Build & deploy → Build hooks_, branche `main`) et le secret GitHub `NETLIFY_BUILD_HOOK_URL` qui contient son URL sont gérés hors du dépôt. Quiconque connaît cette URL peut lancer des builds : elle ne doit jamais être committée.
+  - Dependabot ouvre ses mises à jour une fois par mois, regroupées en deux PR (développement, application) ; les mises à jour de sécurité restent immédiates.
 
 ## Contrat avec le backend
 
