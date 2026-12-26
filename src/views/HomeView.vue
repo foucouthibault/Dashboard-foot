@@ -56,6 +56,7 @@ const edition = computed<string>(() => {
   border-radius: var(--rayon-page);
   background-color: var(--encre);
   background-image: var(--trame);
+  background-size: var(--trame-pas);
   box-shadow: var(--ombre-page);
 }
 

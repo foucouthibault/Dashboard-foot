@@ -272,6 +272,7 @@ watch([championshipId, selectedSeason], load, { immediate: true })
   border-radius: 2px 2px 0 0;
   background: var(--encre);
   background-image: var(--trame);
+  background-size: var(--trame-pas);
   color: var(--papier);
   cursor: pointer;
   box-shadow: var(--ombre-vignette);
