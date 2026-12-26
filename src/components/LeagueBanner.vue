@@ -95,6 +95,7 @@ const { leagueData } = useLeagueData(() => props.competition)
   padding: 1.5rem 1.75rem;
   border-radius: var(--rayon-page) var(--rayon-page) 0 0;
   background-image: var(--trame);
+  background-size: var(--trame-pas);
   box-shadow: var(--ombre-page);
 }
 

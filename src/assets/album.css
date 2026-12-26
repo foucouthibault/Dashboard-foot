@@ -30,7 +30,9 @@
   );
 
   /* ── Artefacts d'impression ─────────────────────────────────────────── */
-  --trame: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.22) 1px, transparent 0) 0 0 / 4px 4px;
+  /* À poser avec background-image: var(--trame) et background-size: var(--trame-pas) */
+  --trame: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.22) 1px, transparent 0);
+  --trame-pas: 4px 4px;
 
   /* ── Ombres : pièces imprimées, contact franc puis diffusion ────────── */
   --ombre-vignette: 0 1px 2px rgba(21, 28, 59, 0.28), 0 6px 14px -8px rgba(21, 28, 59, 0.5);

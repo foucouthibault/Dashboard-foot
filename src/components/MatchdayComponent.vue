@@ -104,6 +104,7 @@ const isMatchFinished = (match: Match): boolean => match.status === 'FINISHED'
   padding: 1rem 1.25rem;
   background-color: var(--encre);
   background-image: var(--trame);
+  background-size: var(--trame-pas);
   color: var(--papier);
 }
 
