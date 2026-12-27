@@ -243,6 +243,31 @@ test("l'onglet buteurs suit la saison choisie et le nombre de buteurs demandé",
   ])
 })
 
+// ── Forme des équipes ───────────────────────────────────────────────────────
+
+test('le classement affiche la forme des équipes, pour la saison en cours seulement', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'))
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/matches')) requests.push(request.url())
+  })
+  await mockApi(page)
+  await page.goto('/championship/2015')
+
+  const table = page.getByRole('table')
+  const forme = (resultats: string) =>
+    table.getByRole('img', { name: `Forme, du plus ancien au plus récent : ${resultats}` })
+  await expect(forme('victoire')).toHaveText('V')
+  await expect(forme('défaite')).toHaveText('D')
+
+  await page.getByRole('radio', { name: 'Saison 2025/2026' }).click()
+  await expect(table.getByText('Paris Saint-Germain')).toBeVisible()
+  await expect(table.getByRole('img', { name: /Forme/ })).toHaveCount(0)
+  expect(requests).toHaveLength(1)
+})
+
 // ── Onglet évolution du classement ──────────────────────────────────────────
 
 test("l'onglet évolution retrace le classement sans aucun appel supplémentaire", async ({

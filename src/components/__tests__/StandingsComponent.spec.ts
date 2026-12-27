@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import StandingsComponent from '@/components/StandingsComponent.vue'
 import { PLACEHOLDER_CREST } from '@/constants/placeholders'
 import type { StandingRow } from '@/types'
+import type { FormResult } from '@/utils/teamForm'
 
 // Composant de présentation : il reçoit ses données par props, aucune API à mocker.
 
@@ -79,5 +80,27 @@ describe('StandingsComponent', () => {
 
     expect(lignes[1]!.classes()).not.toContain('ligne-leader')
     expect(lignes[1]!.find('img').attributes('src')).toBe(PLACEHOLDER_CREST)
+  })
+
+  it('affiche la forme sous le nom, en lettres et en toutes lettres pour un lecteur d’écran', () => {
+    const wrapper = mount(StandingsComponent, {
+      props: { rows: [row(1, 1)], forms: new Map<number, FormResult[]>([[1, ['D', 'N', 'V']]]) },
+    })
+
+    const forme = wrapper.find('.forme')
+    expect(forme.findAll('.pastille').map((p) => p.text())).toEqual(['D', 'N', 'V'])
+    expect(forme.attributes('role')).toBe('img')
+    expect(forme.attributes('aria-label')).toBe(
+      'Forme, du plus ancien au plus récent : défaite, nul, victoire',
+    )
+  })
+
+  it("n'affiche aucune pastille pour une équipe sans résultat", () => {
+    const wrapper = mount(StandingsComponent, {
+      props: { rows: [row(1, 1), row(2, 2)], forms: new Map([[1, []]]) },
+    })
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.find('.forme').exists()).toBe(false)
   })
 })

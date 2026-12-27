@@ -74,7 +74,7 @@ describe('ChampionshipView', () => {
     expect(wrapper.findAll('[role="radio"]')[1].attributes('aria-checked')).toBe('true')
   })
 
-  describe('onglet Évolution', () => {
+  describe('forme et évolution', () => {
     const paris = { id: 524, name: 'Paris' }
     const lens = { id: 546, name: 'Lens' }
     const row = (position: number, team: typeof paris, points: number) => ({
@@ -114,6 +114,18 @@ describe('ChampionshipView', () => {
           },
         ],
       })
+    })
+
+    it('affiche la forme de la saison en cours seulement, sans recharger les matchs', async () => {
+      const wrapper = await mountAt('2015')
+      expect(wrapper.findAll('.forme').map((f) => f.text())).toEqual(['V', 'D'])
+
+      await wrapper.findAll('[role="radio"]')[1].trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findAll('tbody .ligne')).toHaveLength(2)
+      expect(wrapper.find('.forme').exists()).toBe(false)
+      expect(getCompetitionMatches).toHaveBeenCalledTimes(1)
     })
 
     const openHistory = async () => {

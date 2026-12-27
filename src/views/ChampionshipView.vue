@@ -6,6 +6,7 @@ import { useStandingsStore } from '@/stores/standings'
 import { useCompetitionsStore } from '@/stores/competitions'
 import { useMatchesStore } from '@/stores/matches'
 import { hasSingleTable } from '@/utils/standingsHistory'
+import { buildTeamForms } from '@/utils/teamForm'
 import StandingsComponent from '@/components/StandingsComponent.vue'
 import StandingsHistoryComponent from '@/components/StandingsHistoryComponent.vue'
 import MatchdayComponent from '@/components/MatchdayComponent.vue'
@@ -61,6 +62,16 @@ const selectedSeasonLabel = computed<string>(
 const standingRows = computed(() =>
   standingsStore.getRows(championshipId.value, selectedSeason.value),
 )
+
+// Forme des équipes : lit les matchs déjà chargés par MatchdayComponent, sans aucun appel.
+// Ils ne couvrent que la saison en cours : rien à afficher pour une saison passée.
+const teamForms = computed(() => {
+  if (matchesStore.getSeason(championshipId.value) !== selectedSeason.value) return undefined
+  return buildTeamForms(
+    matchesStore.getFinishedMatches(championshipId.value),
+    standingRows.value.map((row) => row.team.id),
+  )
+})
 
 // ── Évolution du classement : l'équipe mise en avant, le leader par défaut ──
 const chosenTeamId = ref<number | null>(null)
@@ -233,6 +244,7 @@ watch([championshipId, selectedSeason], load, { immediate: true })
         <StandingsComponent
           v-if="activeTab === 'standings'"
           :rows="standingRows"
+          :forms="teamForms"
           :loading="standingsStore.isLoading(championshipId, selectedSeason)"
           :error="standingsStore.getError(championshipId, selectedSeason)"
         />
