@@ -73,4 +73,87 @@ describe('ChampionshipView', () => {
 
     expect(wrapper.findAll('[role="radio"]')[1].attributes('aria-checked')).toBe('true')
   })
+
+  describe('onglet Évolution', () => {
+    const paris = { id: 524, name: 'Paris' }
+    const lens = { id: 546, name: 'Lens' }
+    const row = (position: number, team: typeof paris, points: number) => ({
+      position,
+      team,
+      points,
+      playedGames: 1,
+      won: 0,
+      draw: 0,
+      lost: 0,
+      goalsFor: 0,
+      goalsAgainst: 0,
+      goalDifference: 0,
+    })
+
+    beforeEach(() => {
+      vi.mocked(getCompetitionStandings).mockResolvedValue({
+        standings: [
+          {
+            stage: 'REGULAR_SEASON',
+            type: 'TOTAL',
+            group: null,
+            table: [row(1, paris, 3), row(2, lens, 0)],
+          },
+        ],
+      })
+      vi.mocked(getCompetitionMatches).mockResolvedValue({
+        matches: [
+          {
+            id: 1,
+            utcDate: `${currentYear}-08-15T19:00:00Z`,
+            status: 'FINISHED',
+            matchday: 1,
+            homeTeam: paris,
+            awayTeam: lens,
+            score: { fullTime: { home: 2, away: 0 } },
+          },
+        ],
+      })
+    })
+
+    const openHistory = async () => {
+      const wrapper = await mountAt('2015')
+      vi.mocked(getCompetitionStandings).mockClear()
+      vi.mocked(getCompetitionMatches).mockClear()
+      const onglet = wrapper.findAll('.onglet').find((o) => o.text() === 'Évolution')
+      await onglet?.trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    it("s'ouvre sur le leader sans aucun appel supplémentaire", async () => {
+      const wrapper = await openHistory()
+
+      expect(wrapper.find('.onglet-actif').text()).toBe('Évolution')
+      expect(wrapper.find('.evolution .equipe-nom').text()).toBe('Paris')
+      expect(getCompetitionStandings).not.toHaveBeenCalled()
+      expect(getCompetitionMatches).not.toHaveBeenCalled()
+    })
+
+    it("met en avant l'équipe choisie", async () => {
+      const wrapper = await openHistory()
+
+      await wrapper.find('.reglage-equipe').setValue(lens.id)
+
+      expect(wrapper.find('.evolution .equipe-nom').text()).toBe('Lens')
+    })
+
+    it("retire le choix d'équipe sur une saison passée, sans recharger les matchs", async () => {
+      const wrapper = await openHistory()
+
+      await wrapper.findAll('[role="radio"]')[1].trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.reglage-equipe').exists()).toBe(false)
+      expect(wrapper.find('.evolution').text()).toContain(
+        `que pour la saison ${currentYear}/${currentYear + 1}`,
+      )
+      expect(getCompetitionMatches).not.toHaveBeenCalled()
+    })
+  })
 })

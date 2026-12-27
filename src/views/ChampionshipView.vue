@@ -4,7 +4,10 @@ import type { ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useStandingsStore } from '@/stores/standings'
 import { useCompetitionsStore } from '@/stores/competitions'
+import { useMatchesStore } from '@/stores/matches'
+import { hasSingleTable } from '@/utils/standingsHistory'
 import StandingsComponent from '@/components/StandingsComponent.vue'
+import StandingsHistoryComponent from '@/components/StandingsHistoryComponent.vue'
 import MatchdayComponent from '@/components/MatchdayComponent.vue'
 import ScorersComponent from '@/components/ScorersComponent.vue'
 import LeagueBanner from '@/components/LeagueBanner.vue'
@@ -13,9 +16,10 @@ const route = useRoute()
 const router = useRouter()
 const standingsStore = useStandingsStore()
 const competitionsStore = useCompetitionsStore()
+const matchesStore = useMatchesStore()
 
 const championshipId = computed<string>(() => String(route.params.id))
-const activeTab = ref<'standings' | 'scorers'>('standings')
+const activeTab = ref<'standings' | 'scorers' | 'history'>('standings')
 
 // Récupère la compétition complète
 const competition = computed(() => {
@@ -52,6 +56,32 @@ const selectedSeason = ref<string>(availableSeasons.value[0].value)
 
 const selectedSeasonLabel = computed<string>(
   () => availableSeasons.value.find((s) => s.value === selectedSeason.value)?.label ?? '',
+)
+
+const standingRows = computed(() =>
+  standingsStore.getRows(championshipId.value, selectedSeason.value),
+)
+
+// ── Évolution du classement : l'équipe mise en avant, le leader par défaut ──
+const chosenTeamId = ref<number | null>(null)
+
+const highlightedTeamId = computed<number | null>({
+  get: () => {
+    const chosen = standingRows.value.find((row) => row.team.id === chosenTeamId.value)
+    return (chosen ?? standingRows.value[0])?.team.id ?? null
+  },
+  set: (teamId) => {
+    chosenTeamId.value = teamId
+  },
+})
+
+// Le choix d'équipe n'a de sens que si le graphique est affiché
+const canChooseTeam = computed<boolean>(
+  () =>
+    activeTab.value === 'history' &&
+    matchesStore.getSeason(championshipId.value) === selectedSeason.value &&
+    matchesStore.getFinishedMatches(championshipId.value).length > 0 &&
+    hasSingleTable(standingRows.value),
 )
 
 const goHome = (): void => {
@@ -103,6 +133,7 @@ const onSpineKeydown = (event: KeyboardEvent, index: number): void => {
 // Réinitialiser l'onglet et la saison quand on change de championnat
 watch(championshipId, () => {
   activeTab.value = 'standings'
+  chosenTeamId.value = null
   selectedSeason.value = availableSeasons.value[0].value
 })
 
@@ -169,6 +200,15 @@ watch([championshipId, selectedSeason], load, { immediate: true })
           >
             Buteurs
           </button>
+          <button
+            type="button"
+            class="onglet"
+            :class="{ 'onglet-actif': activeTab === 'history' }"
+            :aria-pressed="activeTab === 'history'"
+            @click="activeTab = 'history'"
+          >
+            Évolution
+          </button>
 
           <label v-if="activeTab === 'scorers'" class="reglage">
             <span class="reglage-texte">Afficher</span>
@@ -179,19 +219,37 @@ watch([championshipId, selectedSeason], load, { immediate: true })
               <option :value="50">50</option>
             </select>
           </label>
+
+          <label v-if="canChooseTeam" class="reglage">
+            <span class="reglage-texte">Équipe</span>
+            <select v-model.number="highlightedTeamId" class="reglage-champ reglage-equipe">
+              <option v-for="row in standingRows" :key="row.team.id" :value="row.team.id">
+                {{ row.team.name }}
+              </option>
+            </select>
+          </label>
         </div>
 
         <StandingsComponent
           v-if="activeTab === 'standings'"
-          :rows="standingsStore.getRows(championshipId, selectedSeason)"
+          :rows="standingRows"
           :loading="standingsStore.isLoading(championshipId, selectedSeason)"
           :error="standingsStore.getError(championshipId, selectedSeason)"
         />
         <ScorersComponent
-          v-else
+          v-else-if="activeTab === 'scorers'"
           :championship-id="championshipId"
           :limit="scorersLimit"
           :season="selectedSeason"
+        />
+        <StandingsHistoryComponent
+          v-else
+          :championship-id="championshipId"
+          :season="selectedSeason"
+          :rows="standingRows"
+          :team-id="highlightedTeamId"
+          :loading="standingsStore.isLoading(championshipId, selectedSeason)"
+          :error="standingsStore.getError(championshipId, selectedSeason)"
         />
       </section>
 
@@ -382,6 +440,12 @@ watch([championshipId, selectedSeason], load, { immediate: true })
   font-family: var(--chiffres);
   font-size: 0.85rem;
   cursor: pointer;
+}
+
+/* Un nom d'équipe long ne doit pas repousser les onglets */
+.reglage-equipe {
+  width: 11rem;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 1100px) {

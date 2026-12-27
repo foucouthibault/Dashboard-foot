@@ -9,9 +9,22 @@ const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 interface CacheEntry {
   matches: Match[]
   matchday: number
+  // Tous les matchs terminés de la saison (évolution du classement)
+  finished: Match[]
+  // Année de début de la saison reçue ("2026"), ou null si aucune date n'est lisible
+  season: string | null
   fetchedAt: number
   // Courte si la donnée vient de la copie de secours du backend (cacheTtlFor)
   ttl: number
+}
+
+// Le backend ne renvoie que la saison en cours, sans la nommer : son année de début est
+// celle du premier match, à venir compris.
+const seasonOf = (matches: Match[]): string | null => {
+  const years = matches
+    .map((m) => new Date(m.utcDate).getUTCFullYear())
+    .filter((year) => !Number.isNaN(year))
+  return years.length > 0 ? String(Math.min(...years)) : null
 }
 
 export const useMatchesStore = defineStore('matches', () => {
@@ -41,6 +54,8 @@ export const useMatchesStore = defineStore('matches', () => {
         cache.value[competitionId] = {
           matches: [],
           matchday: 0,
+          finished: [],
+          season: seasonOf(all),
           fetchedAt: Date.now(),
           ttl: cacheTtlFor(data, CACHE_TTL),
         }
@@ -51,6 +66,8 @@ export const useMatchesStore = defineStore('matches', () => {
       cache.value[competitionId] = {
         matches: finished.filter((m: Match) => m.matchday === maxMatchday),
         matchday: maxMatchday,
+        finished,
+        season: seasonOf(all),
         fetchedAt: Date.now(),
         ttl: cacheTtlFor(data, CACHE_TTL),
       }
@@ -66,9 +83,23 @@ export const useMatchesStore = defineStore('matches', () => {
 
   const getMatchday = (competitionId: string): number => cache.value[competitionId]?.matchday ?? 0
 
+  const getFinishedMatches = (competitionId: string): Match[] =>
+    cache.value[competitionId]?.finished ?? []
+
+  const getSeason = (competitionId: string): string | null =>
+    cache.value[competitionId]?.season ?? null
+
   const isLoading = (competitionId: string): boolean => loading.value[competitionId] ?? false
 
   const getError = (competitionId: string): string | null => error.value[competitionId] ?? null
 
-  return { fetchMatches, getMatches, getMatchday, isLoading, getError }
+  return {
+    fetchMatches,
+    getMatches,
+    getMatchday,
+    getFinishedMatches,
+    getSeason,
+    isLoading,
+    getError,
+  }
 })
