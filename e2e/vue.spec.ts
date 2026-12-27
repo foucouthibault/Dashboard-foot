@@ -243,6 +243,56 @@ test("l'onglet buteurs suit la saison choisie et le nombre de buteurs demandé",
   ])
 })
 
+// ── Onglet évolution du classement ──────────────────────────────────────────
+
+test("l'onglet évolution retrace le classement sans aucun appel supplémentaire", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'))
+  const requests: string[] = []
+  const paris = team(524, 'Paris Saint-Germain')
+  const marseille = team(516, 'Olympique de Marseille')
+  const resultat = (matchday: number, home: number, away: number) => ({
+    id: matchday,
+    utcDate: `2026-08-${10 + matchday}T19:00:00Z`,
+    status: 'FINISHED',
+    matchday,
+    homeTeam: paris,
+    awayTeam: marseille,
+    score: { fullTime: { home, away } },
+  })
+  await mockApi(page)
+  await page.route('**/api/competitions/*/matches', (route) =>
+    json(route, { matches: [resultat(1, 0, 1), resultat(2, 2, 0), resultat(3, 1, 0)] }),
+  )
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) requests.push(request.url())
+  })
+  await page.goto('/championship/2015')
+  await expect(page.getByRole('table').getByText('Paris Saint-Germain')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Journée 3' })).toBeVisible()
+  const avant = requests.length
+
+  await page.getByRole('button', { name: 'Évolution' }).click()
+  await expect(
+    page.getByRole('img', {
+      name: 'Paris Saint-Germain : 2e après la journée 1, 1er après la journée 3, meilleur rang 1er',
+    }),
+  ).toBeVisible()
+
+  await page.getByRole('combobox', { name: 'Équipe' }).selectOption('Olympique de Marseille')
+  await expect(page.getByRole('heading', { name: 'Olympique de Marseille' })).toBeVisible()
+
+  await page.getByText('Voir les positions en tableau').click()
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(3)
+  expect(requests).toHaveLength(avant)
+
+  // Une saison passée : phrase d'explication, plus de graphique
+  await page.getByRole('radio', { name: 'Saison 2025/2026' }).click()
+  await expect(page.getByText('que pour la saison 2026/2027')).toBeVisible()
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+})
+
 // ── Réveil du backend et quota atteint ──────────────────────────────────────
 
 test('un appel lent affiche le message de réveil, qui disparaît à la réponse', async ({ page }) => {

@@ -39,6 +39,10 @@ E2E si un écran ou un parcours change.
   les stores ne la gardent que 30 s (`cacheTtlFor`) au lieu de leur durée habituelle.
   `ServerStatusBanner`, dans `App.vue`, affiche le message (quota, puis réveil, puis donnée
   ancienne). Ils ne relancent aucun appel.
+- `src/utils/standingsHistory.ts` : recalcule le classement après chaque journée à partir des
+  résultats (`/matches`), pour l'onglet « Évolution » (`StandingsHistoryComponent`). Ne lance aucun
+  appel : il lit les matchs déjà chargés par `MatchdayComponent`. `/matches` ne couvre que la
+  saison en cours, donc l'onglet aussi. Départage par confrontations directes en Liga et Serie A.
 - `src/composables/useLeagueData.ts` : apparence par ligue (nom, icône, couleurs). Prend
   un getter (`() => props.competition`) pour rester réactif lors d'une navigation sans
   remontage du composant.

@@ -50,6 +50,32 @@ describe('useMatchesStore', () => {
     expect(store.getError('FL1')).toBeNull()
   })
 
+  it('garde tous les matchs terminés et déduit la saison du premier match', async () => {
+    mockedGet.mockResolvedValue({
+      matches: [
+        { ...match(3, 20, 'SCHEDULED'), utcDate: '2027-01-20T20:00:00Z' },
+        { ...match(1, 1), utcDate: '2026-08-15T19:00:00Z' },
+        { ...match(2, 2), utcDate: '2026-08-22T19:00:00Z' },
+      ],
+    })
+    const store = useMatchesStore()
+
+    await store.fetchMatches('FL1')
+
+    expect(store.getFinishedMatches('FL1').map((m) => m.id)).toEqual([1, 2])
+    expect(store.getSeason('FL1')).toBe('2026')
+  })
+
+  it('connaît la saison même si aucun match n’est terminé', async () => {
+    mockedGet.mockResolvedValue({ matches: [match(1, 1, 'SCHEDULED')] })
+    const store = useMatchesStore()
+
+    await store.fetchMatches('FL1')
+
+    expect(store.getFinishedMatches('FL1')).toEqual([])
+    expect(store.getSeason('FL1')).toBe('2025')
+  })
+
   it("signale l'absence de match terminé et met le résultat vide en cache", async () => {
     mockedGet.mockResolvedValue({ matches: [match(1, 1, 'SCHEDULED')] })
     const store = useMatchesStore()
@@ -145,6 +171,8 @@ describe('useMatchesStore', () => {
 
     expect(store.getMatches('FL1')).toEqual([])
     expect(store.getMatchday('FL1')).toBe(0)
+    expect(store.getFinishedMatches('FL1')).toEqual([])
+    expect(store.getSeason('FL1')).toBeNull()
     expect(store.isLoading('FL1')).toBe(false)
     expect(store.getError('FL1')).toBeNull()
   })
