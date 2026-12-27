@@ -98,11 +98,13 @@ const current = computed(
 
 const onPointer = (event: PointerEvent): void => {
   const box = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
-  if (box.width === 0) return
+  const last = lastPoint(points.value)
+  if (box.width === 0 || !last) return
   const pointerX = ((event.clientX - box.left) / box.width) * WIDTH
   const distance = (p: HistoryPoint): number => Math.abs(x(p.matchday) - pointerX)
-  hoveredMatchday.value = points.value.reduce((nearest, p) =>
-    distance(p) < distance(nearest) ? p : nearest,
+  hoveredMatchday.value = points.value.reduce(
+    (nearest, p) => (distance(p) < distance(nearest) ? p : nearest),
+    last,
   ).matchday
 }
 
