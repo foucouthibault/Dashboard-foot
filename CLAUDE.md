@@ -43,6 +43,9 @@ E2E si un écran ou un parcours change.
   résultats (`/matches`), pour l'onglet « Évolution » (`StandingsHistoryComponent`). Ne lance aucun
   appel : il lit les matchs déjà chargés par `MatchdayComponent`. `/matches` ne couvre que la
   saison en cours, donc l'onglet aussi. Départage par confrontations directes en Liga et Serie A.
+- `src/utils/teamForm.ts` : forme des équipes (V/N/D sur les 5 derniers matchs), affichée sous leur
+  nom dans le classement. Comme l'évolution, ne lance aucun appel et ne couvre que la saison en
+  cours. Tri par date et non par journée : un match reporté compte quand il a été joué.
 - `src/composables/useLeagueData.ts` : apparence par ligue (nom, icône, couleurs). Prend
   un getter (`() => props.competition`) pour rester réactif lors d'une navigation sans
   remontage du composant.

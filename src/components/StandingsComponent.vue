@@ -2,14 +2,18 @@
 import { computed } from 'vue'
 import { PLACEHOLDER_CREST } from '@/constants/placeholders'
 import type { StandingRow } from '@/types'
+import type { FormResult } from '@/utils/teamForm'
 
 interface Props {
   rows: StandingRow[]
+  // Derniers résultats par identifiant d'équipe, du plus ancien au plus récent
+  forms?: Map<number, FormResult[]>
   loading?: boolean
   error?: string | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  forms: () => new Map(),
   loading: false,
   error: null,
 })
@@ -17,6 +21,13 @@ const props = withDefaults(defineProps<Props>(), {
 // Rejoue l'animation de pose des vignettes quand le jeu de lignes change
 // (ex : changement de saison), sans reconstruire tout le composant.
 const rowsKey = computed(() => props.rows.map((row) => row.team.id).join('-'))
+
+const RESULT_LABELS: Record<FormResult, string> = { V: 'victoire', N: 'nul', D: 'défaite' }
+
+const formOf = (teamId: number): FormResult[] => props.forms.get(teamId) ?? []
+
+const formLabel = (form: FormResult[]): string =>
+  `Forme, du plus ancien au plus récent : ${form.map((r) => RESULT_LABELS[r]).join(', ')}`
 </script>
 
 <template>
@@ -62,7 +73,23 @@ const rowsKey = computed(() => props.rows.map((row) => row.team.id).join('-'))
               <span class="ecusson">
                 <img :src="row.team.crest || PLACEHOLDER_CREST" alt="" width="24" height="24" />
               </span>
-              <span class="equipe-nom">{{ row.team.name }}</span>
+              <div class="equipe-texte">
+                <span class="equipe-nom">{{ row.team.name }}</span>
+                <span
+                  v-if="formOf(row.team.id).length > 0"
+                  class="forme"
+                  role="img"
+                  :aria-label="formLabel(formOf(row.team.id))"
+                >
+                  <span
+                    v-for="(result, i) in formOf(row.team.id)"
+                    :key="i"
+                    class="pastille"
+                    :class="`pastille-${result.toLowerCase()}`"
+                    >{{ result }}</span
+                  >
+                </span>
+              </div>
             </div>
           </td>
 
@@ -222,10 +249,49 @@ const rowsKey = computed(() => props.rows.map((row) => row.team.id).join('-'))
   object-fit: contain;
 }
 
+.equipe-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+/* La forme : les derniers résultats, le plus récent à droite */
+.forme {
+  display: flex;
+  gap: 3px;
+}
+
+.pastille {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: #fff;
+  font-family: var(--condense);
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.pastille-v {
+  background: var(--vert);
+}
+
+.pastille-n {
+  background: var(--encre-pale);
+}
+
+.pastille-d {
+  background: var(--rouge);
+}
+
 .equipe-nom {
   font-family: var(--condense);
   font-weight: 600;
   font-size: 1.02rem;
+  line-height: 1.15;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--encre);
@@ -282,8 +348,23 @@ const rowsKey = computed(() => props.rows.map((row) => row.team.id).join('-'))
     display: none;
   }
 
+  .equipe {
+    gap: 0.5rem;
+  }
+
   .equipe-nom {
     font-size: 0.9rem;
+  }
+
+  /* Cinq pastilles tiennent sous le nom sur un écran de 375 px */
+  .forme {
+    gap: 2px;
+  }
+
+  .pastille {
+    width: 14px;
+    height: 14px;
+    font-size: 0.65rem;
   }
 
   .ecusson {
